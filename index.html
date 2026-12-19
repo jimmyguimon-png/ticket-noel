@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <link rel="apple-touch-icon" sizes="180x180" href="surprise-icon.png">
-  <meta name="apple-mobile-web-app-title" content="Surprise">
+<link rel="apple-touch-icon" sizes="180x180" href="surprise-icon.png">
+<meta name="apple-mobile-web-app-title" content="Surprise">
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ticket à gratter Noël magique</title>
@@ -19,7 +20,7 @@
   .kicker{font-size:13px;letter-spacing:6px;font-weight:800;color:#ffd966}
   .t1{font-family:'Playfair Display',Georgia,serif;font-size:58px;font-weight:900;line-height:1;margin-top:6px;color:#ffd966;text-shadow:0 3px 0 #8a6412,0 6px 14px rgba(0,0,0,.35)}
   .t2{font-family:'Playfair Display',Georgia,serif;font-size:44px;font-weight:900;line-height:1.05;letter-spacing:2px;text-shadow:0 3px 0 #7a1219}
-  #status{font-size:12px;letter-spacing:1px;margin-top:8px;color:#fbe9c0;height:16px;line-height:16px}
+  #status{position:absolute;top:206px;left:0;right:0;text-align:center;font-size:12px;font-weight:800;letter-spacing:1px;color:#fbe9c0;height:16px}
   #msg{position:absolute;left:0;right:0;top:186px;text-align:center;font-size:12px;font-weight:800;color:#ffd966;opacity:0;transition:opacity .3s}
   .card{position:absolute;width:228px;height:78px;box-sizing:border-box;background:#fff8e7;border:2px solid #d4af37;border-radius:10px}
   .num{position:absolute;left:8px;top:15px;width:44px;height:44px;border-radius:50%;background:#1f5a34;color:#ffd966;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',Georgia,serif;font-size:26px;font-weight:900}
@@ -44,9 +45,10 @@
       <div class="t1">NOËL</div>
       <div class="t2">MAGIQUE</div>
       <div style="margin:10px auto 0;width:300px;height:2px;background:linear-gradient(90deg,transparent,#d4af37,transparent)"></div>
-      <div id="status"></div>
+      <div style="font-size:12px;letter-spacing:2px;margin-top:8px;color:#fbe9c0">Grattez les 6 cases pour découvrir votre surprise</div>
     </div>
     <div id="msg">Grattez d'abord les 6 cases !</div>
+    <div id="status"></div>
     <div class="ftitle">TA SURPRISE DE NOËL EST…</div>
     <div class="foot">NOËL MAGIQUE · JEU DE HASARD · GRATTEZ AVEC UNE PIÈCE</div>
   </div>
@@ -78,9 +80,7 @@ let lockEl = null, finalBuilt = false;
 
 function updateStatus() {
   const n = casesDone();
-  statusEl.textContent = n === 6
-    ? 'Toutes les cases sont grattées : la surprise est débloquée !'
-    : 'Grattez les 6 cases pour découvrir votre surprise · ' + n + ' / 6';
+  statusEl.textContent = n === 6 ? 'Toutes les cases sont grattées : la surprise est débloquée !' : 'Cases grattées : ' + n + ' / 6';
   if (n === 6) unlockFinal();
 }
 function flash() {
@@ -164,9 +164,12 @@ function makeZone(key, x, y, w, h, hintText, hintStyle, label, labelSize, onReve
 function buildFinal() {
   if (finalBuilt) return;
   finalBuilt = true;
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:absolute;left:44px;top:524px;width:471px;height:96px;box-sizing:border-box;border-radius:12px;background:#fff8e7;border:3px solid #d4af37;box-shadow:0 4px 12px rgba(0,0,0,.3)';
+  ticket.appendChild(panel);
   makeZone('final', 44, 524, 471, 96,
     'UN SÉJOUR À DISNEYLAND PARIS !',
-    "font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:900;color:#9d1b22;line-height:1.2;padding:8px;box-sizing:border-box",
+    "font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:900;color:#9d1b22;line-height:1.2;padding:8px;box-sizing:border-box;background:transparent",
     'GRATTEZ LA SURPRISE', 14, null);
 }
 function unlockFinal() {
