@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket à gratter Noël magique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Montserrat:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;min-height:100vh;background:#2b0b0e;display:flex;flex-direction:column;align-items:center;padding:12px 0 24px;box-sizing:border-box;font-family:Montserrat,system-ui,sans-serif;color:#fff}
+  #bar{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  #wrap{position:relative}
+  #ticket{position:absolute;left:0;top:0;width:559px;height:794px;transform-origin:0 0;overflow:hidden;border-radius:18px;background:radial-gradient(ellipse at 50% 0%,#c4252e 0%,#9d1b22 55%,#6e1117 100%)}
+  .frame{position:absolute;left:14px;top:14px;right:14px;bottom:14px;border:2px solid #d4af37;border-radius:18px;box-sizing:border-box;pointer-events:none}
+  .frame2{position:absolute;left:22px;top:22px;right:22px;bottom:22px;border:1px dashed rgba(212,175,55,.6);border-radius:14px;box-sizing:border-box;pointer-events:none}
+  .head{position:absolute;top:66px;left:0;right:0;text-align:center}
+  .kicker{font-size:13px;letter-spacing:6px;font-weight:800;color:#ffd966}
+  .t1{font-family:'Playfair Display',Georgia,serif;font-size:58px;font-weight:900;line-height:1;margin-top:6px;color:#ffd966;text-shadow:0 3px 0 #8a6412,0 6px 14px rgba(0,0,0,.35)}
+  .t2{font-family:'Playfair Display',Georgia,serif;font-size:44px;font-weight:900;line-height:1.05;letter-spacing:2px;text-shadow:0 3px 0 #7a1219}
+  #status{position:absolute;top:206px;left:0;right:0;text-align:center;font-size:12px;font-weight:800;letter-spacing:1px;color:#fbe9c0;height:16px}
+  #msg{position:absolute;left:0;right:0;top:186px;text-align:center;font-size:12px;font-weight:800;color:#ffd966;opacity:0;transition:opacity .3s}
+  .card{position:absolute;width:228px;height:78px;box-sizing:border-box;background:#fff8e7;border:2px solid #d4af37;border-radius:10px}
+  .num{position:absolute;left:8px;top:15px;width:44px;height:44px;border-radius:50%;background:#1f5a34;color:#ffd966;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',Georgia,serif;font-size:26px;font-weight:900}
+  .zone{position:absolute;background:#fff;border-radius:8px;overflow:hidden}
+  .zone.done{background:transparent}
+  .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:4px 8px;box-sizing:border-box;text-align:center;font-size:12px;font-weight:800;line-height:1.25;color:#1f5a34}
+  canvas.scr{position:absolute;left:0;top:0;touch-action:none;cursor:pointer}
+  .ftitle{position:absolute;left:44px;width:471px;top:500px;text-align:center;font-size:14px;font-weight:800;letter-spacing:2px;color:#ffd966}
+  .lock{position:absolute;left:44px;top:524px;width:471px;height:96px;box-sizing:border-box;border-radius:12px;background:rgba(40,8,11,.82);border:2px dashed rgba(212,175,55,.7);display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:13px;font-weight:800;letter-spacing:1px;color:#fbe9c0;pointer-events:none}
+  .foot{position:absolute;left:44px;right:44px;bottom:30px;text-align:center;font-size:9px;letter-spacing:1.5px;color:#fbe9c0}
+  button{padding:10px 18px;border:2px solid #d4af37;border-radius:999px;background:#1f5a34;color:#ffd966;font:800 13px Montserrat,system-ui,sans-serif;letter-spacing:1px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="bar"><button id="reset">Nouveau ticket (réinitialiser)</button></div>
+<div id="wrap">
+  <div id="ticket">
+    <div class="frame"></div>
+    <div class="frame2"></div>
+    <div class="head">
+      <div class="kicker">TICKET À GRATTER</div>
+      <div class="t1">NOËL</div>
+      <div class="t2">MAGIQUE</div>
+      <div style="margin:10px auto 0;width:300px;height:2px;background:linear-gradient(90deg,transparent,#d4af37,transparent)"></div>
+      <div style="font-size:12px;letter-spacing:2px;margin-top:8px;color:#fbe9c0">Grattez les 6 cases pour découvrir votre surprise</div>
+    </div>
+    <div id="msg">Grattez d'abord les 6 cases !</div>
+    <div id="status"></div>
+    <div class="ftitle">TA SURPRISE DE NOËL EST…</div>
+    <div class="foot">NOËL MAGIQUE · JEU DE HASARD · GRATTEZ AVEC UNE PIÈCE</div>
+  </div>
+</div>
+
+<script>
+const TW = 559, TH = 794, DPR = Math.max(1, window.devicePixelRatio || 1);
+const wrap = document.getElementById('wrap');
+const ticket = document.getElementById('ticket');
+const statusEl = document.getElementById('status');
+const msgEl = document.getElementById('msg');
+
+const HINTS = [
+  "Je suis un endroit où les rêves deviennent réalité.",
+  "Une célèbre souris est l'une des stars des lieux.",
+  "On peut y rencontrer des princesses.",
+  "Un château féerique domine le parc.",
+  "Les attractions et les parades font partie de la magie.",
+  "La magie de Noël y est particulièrement spectaculaire."
+];
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('tg-noel-v1') || '{}'); } catch (e) {}
+const done = saved.done || {};
+function save() { try { localStorage.setItem('tg-noel-v1', JSON.stringify({ done })); } catch (e) {} }
+function casesDone() { return HINTS.filter((_, i) => !!done['c' + i]).length; }
+
+let lockEl = null, finalBuilt = false;
+
+function updateStatus() {
+  const n = casesDone();
+  statusEl.textContent = n === 6 ? 'Toutes les cases sont grattées : la surprise est débloquée !' : 'Cases grattées : ' + n + ' / 6';
+  if (n === 6) unlockFinal();
+}
+function flash() {
+  msgEl.style.opacity = '1';
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => msgEl.style.opacity = '0', 1600);
+}
+
+function silver(ctx, w, h) {
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#e6e6e6'); g.addColorStop(.3, '#b5b5b5');
+  g.addColorStop(.5, '#f7f7f7'); g.addColorStop(.7, '#a8a8a8'); g.addColorStop(1, '#d9d9d9');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+}
+
+function makeZone(key, x, y, w, h, hintText, hintStyle, label, labelSize, onReveal) {
+  const d = document.createElement('div');
+  d.className = 'zone';
+  Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  const hint = document.createElement('div');
+  hint.className = 'hint';
+  if (hintStyle) hint.setAttribute('style', hintStyle);
+  hint.textContent = hintText;
+  d.appendChild(hint);
+  ticket.appendChild(d);
+
+  if (done[key]) { d.classList.add('done'); return d; }
+
+  const c = document.createElement('canvas');
+  c.className = 'scr';
+  c.width = w * DPR; c.height = h * DPR;
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  d.appendChild(c);
+  const ctx = c.getContext('2d');
+  ctx.scale(DPR, DPR);
+  silver(ctx, w, h);
+  ctx.fillStyle = '#5a5a5a';
+  ctx.font = '800 ' + labelSize + 'px Montserrat, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, w / 2, h / 2);
+
+  let down = false, moves = 0, finished = false;
+  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * (w / r.width), (e.clientY - r.top) * (h / r.height)]; };
+  const cut = (x, y) => {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  };
+  function check() {
+    if (finished) return;
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    let clear = 0, total = 0;
+    for (let i = 3; i < data.length; i += 16) { total++; if (data[i] < 128) clear++; }
+    if (clear / total > 0.5) reveal();
+  }
+  function reveal() {
+    finished = true;
+    done[key] = true; save();
+    c.style.transition = 'opacity .4s'; c.style.opacity = '0';
+    d.classList.add('done');
+    setTimeout(() => c.remove(), 420);
+    if (onReveal) onReveal();
+  }
+  c.addEventListener('pointerdown', e => {
+    if (finished) return;
+    down = true; c.setPointerCapture(e.pointerId);
+    const [x, y] = pos(e); cut(x, y);
+  });
+  c.addEventListener('pointermove', e => {
+    if (!down) return;
+    const [x, y] = pos(e); cut(x, y);
+    if (++moves % 10 === 0) check();
+  });
+  const end = () => { if (!down) return; down = false; check(); };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('pointercancel', end);
+  return d;
+}
+
+// Lot principal : créé seulement quand les 6 cases sont grattées.
+function buildFinal() {
+  if (finalBuilt) return;
+  finalBuilt = true;
+  makeZone('final', 44, 524, 471, 96,
+    'UN SÉJOUR À DISNEYLAND PARIS !',
+    "font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:900;color:#9d1b22;line-height:1.2;padding:8px;box-sizing:border-box",
+    'GRATTEZ LA SURPRISE', 14, null);
+}
+function unlockFinal() {
+  if (lockEl) { lockEl.remove(); lockEl = null; }
+  buildFinal();
+}
+
+// Six cases : grille 2 colonnes
+HINTS.forEach((h, i) => {
+  const x = 44 + (i % 2) * 243;
+  const y = 232 + Math.floor(i / 2) * 90;
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.left = x + 'px'; card.style.top = y + 'px';
+  card.innerHTML = '<div class="num">' + (i + 1) + '</div>';
+  ticket.appendChild(card);
+  makeZone('c' + i, x + 66, y + 10, 156, 58, h, '', 'GRATTEZ ICI', 11, updateStatus);
+});
+
+// Cache du lot principal tant que les 6 cases ne sont pas grattées
+if (casesDone() === 6) {
+  buildFinal();
+} else {
+  lockEl = document.createElement('div');
+  lockEl.className = 'lock';
+  lockEl.textContent = 'Grattez les 6 cases pour débloquer la surprise';
+  ticket.appendChild(lockEl);
+}
+
+// Illustration
+ticket.insertAdjacentHTML('beforeend', `
+<svg style="position:absolute;left:0;top:612px;pointer-events:none" width="559" height="132" viewBox="0 0 559 132" aria-hidden="true">
+  <g stroke="#ffd966" stroke-width="1.6" fill="none" opacity=".9">
+    <path d="M120 30 l0 -16 M120 30 l12 -10 M120 30 l-12 -10 M120 30 l14 2 M120 30 l-14 2"/>
+    <path d="M430 24 l0 -18 M430 24 l12 -8 M430 24 l-12 -8 M430 24 l16 0 M430 24 l-16 0"/>
+    <path d="M300 14 l0 -12 M300 14 l9 -7 M300 14 l-9 -7"/>
+  </g>
+  <g>
+    <rect x="200" y="62" width="160" height="70" fill="#f7f1e3" stroke="#d4af37" stroke-width="1.5"/>
+    <rect x="180" y="82" width="30" height="50" fill="#f7f1e3" stroke="#d4af37" stroke-width="1.5"/>
+    <rect x="350" y="82" width="30" height="50" fill="#f7f1e3" stroke="#d4af37" stroke-width="1.5"/>
+    <polygon points="200,62 215,22 230,62" fill="#2f7a4a"/>
+    <polygon points="330,62 345,22 360,62" fill="#2f7a4a"/>
+    <polygon points="265,48 280,4 295,48" fill="#2f7a4a"/>
+    <polygon points="178,82 195,50 212,82" fill="#2f7a4a"/>
+    <polygon points="348,82 365,50 382,82" fill="#2f7a4a"/>
+    <path d="M268 100 q12 -14 24 0 v34 h-24 z" fill="#8b1a20"/>
+    <g fill="#ffd966">
+      <rect x="222" y="82" width="8" height="10"/><rect x="250" y="82" width="8" height="10"/>
+      <rect x="302" y="82" width="8" height="10"/><rect x="330" y="82" width="8" height="10"/>
+    </g>
+  </g>
+  <path d="M0 118 Q140 104 279 116 T559 112 L559 132 L0 132 Z" fill="#ffffff" opacity=".95"/>
+  <g fill="#1f5a34">
+    <polygon points="40,118 58,80 76,118"/><polygon points="48,104 58,70 68,104"/>
+    <polygon points="470,118 490,78 510,118"/><polygon points="480,102 490,68 500,102"/>
+  </g>
+</svg>`);
+
+function fit() {
+  const s = Math.min(1, (window.innerWidth - 24) / TW);
+  ticket.style.transform = 'scale(' + s + ')';
+  wrap.style.width = (TW * s) + 'px';
+  wrap.style.height = (TH * s) + 'px';
+}
+window.addEventListener('resize', fit);
+fit();
+updateStatus();
+
+// Réinitialisation sans confirmation
+document.getElementById('reset').addEventListener('click', () => {
+  try { localStorage.removeItem('tg-noel-v1'); } catch (e) {}
+  location.reload();
+});
+</script>
+</body>
+</html>
